@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Play Neon Tic-Tac-Toe online with Player vs Player pass-and-play or Player vs Bot AI (Easy, Medium, Hard) and toggleable music.">
+    <title>Neon Tic-Tac-Toe</title>
+    <link rel="canonical" href="https://rayyanvlogger786-collab.github.io/tic-tac-toe/">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Neon Tic-Tac-Toe">
+    <meta property="og:description" content="Play Neon Tic-Tac-Toe online with Player vs Player pass-and-play or Player vs Bot AI (Easy, Medium, Hard).">
+    <meta property="og:url" content="https://rayyanvlogger786-collab.github.io/tic-tac-toe/">
+    <meta name="theme-color" content="#7c4dff">
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: radial-gradient(circle at top, #2d145c, #130829 65%, #090314);
+            color: #f8f5ff;
+            font-family: system-ui, -apple-system, Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+            user-select: none;
+        }
+        #app {
+            width: 440px;
+            max-width: 96vw;
+            background: rgba(25, 11, 52, 0.92);
+            border: 2px solid #7c4dff;
+            border-radius: 22px;
+            box-shadow: 0 0 40px rgba(140, 82, 255, 0.35);
+            padding: 26px 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        #confetti {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 30;
+        }
+        h1 {
+            margin: 0;
+            font-size: 34px;
+            letter-spacing: -0.5px;
+            background: linear-gradient(90deg, #e0c3fc, #ff79c6, #8be9fd);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            position: relative;
+            z-index: 2;
+        }
+        .sub {
+            margin: -8px 0 4px;
+            font-size: 13px;
+            color: #c8b6ff;
+        }
+        .hidden { display: none !important; }
+
+        .menu-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 6px;
+            position: relative;
+            z-index: 2;
+        }
+        .btn {
+            border: none;
+            border-radius: 14px;
+            padding: 14px 18px;
+            font-size: 16px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: transform 0.08s ease, box-shadow 0.15s ease, background 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .btn:active { transform: scale(0.97); }
+        .btn-pvp {
+            background: linear-gradient(135deg, #9d4edd, #7b2cbf);
+            color: #fff;
+            box-shadow: 0 6px 18px rgba(157, 78, 221, 0.35);
+        }
+        .btn-bot {
+            background: linear-gradient(135deg, #ff5d8f, #9b5de5);
+            color: #fff;
+            box-shadow: 0 6px 18px rgba(255, 93, 143, 0.3);
+        }
+        .btn-audio {
+            background: rgba(80, 250, 123, 0.16);
+            color: #80ffaa;
+            border: 2px solid #50fa7b;
+        }
+        .btn-audio.muted {
+            background: rgba(255, 93, 143, 0.14);
+            color: #ff9ab8;
+            border-color: #ff5d8f;
+            cursor: default;
+        }
+        .vol-icon {
+            width: 20px;
+            height: 20px;
+            flex: 0 0 auto;
+        }
+        .btn-diff {
+            color: #fff;
+            background: rgba(124, 77, 255, 0.22);
+            border: 2px solid #9d4edd;
+        }
+        .btn-diff.easy   { border-color: #50fa7b; color: #80ffaa; }
+        .btn-diff.medium { border-color: #ffd166; color: #ffe08a; }
+        .btn-diff.hard   { border-color: #ff5d8f; color: #ff8fb1; }
+        .btn-ghost {
+            background: rgba(255, 255, 255, 0.08);
+            color: #e6dbff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 10px 14px;
+            font-size: 13px;
+        }
+
+        .side-picker {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+        .side-btn {
+            flex: 1;
+            padding: 10px;
+            border-radius: 12px;
+            font-weight: 900;
+            font-size: 15px;
+            cursor: pointer;
+            background: rgba(10, 4, 24, 0.65);
+            color: #c8b6ff;
+            border: 2px solid rgba(157, 78, 221, 0.45);
+        }
+        .side-btn.active {
+            border-color: #00f5d4;
+            color: #00f5d4;
+            box-shadow: 0 0 14px rgba(0, 245, 212, 0.35);
+        }
+
+        .hud-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+        .streak-pill {
+            font-size: 12px;
+            font-weight: 800;
+            color: #ffd166;
+            background: rgba(255, 209, 102, 0.14);
+            border: 1px solid rgba(255, 209, 102, 0.45);
+            border-radius: 999px;
+            padding: 5px 10px;
+        }
+        .scores {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            background: rgba(10, 4, 24, 0.55);
+            border: 1px solid rgba(157, 78, 221, 0.45);
+            border-radius: 12px;
+            padding: 10px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+        .scores span { display: block; font-size: 20px; margin-top: 2px; }
+        .x-col { color: #8be9fd; }
+        .o-col { color: #ff79c6; }
+        .d-col { color: #ffd166; }
+
+        #status {
+            font-size: 18px;
+            font-weight: 800;
+            color: #f3e8ff;
+            min-height: 28px;
+            border-radius: 10px;
+            padding: 2px 8px;
+            transition: background 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+        }
+        #status.pass-flash {
+            background: rgba(0, 245, 212, 0.2);
+            color: #00f5d4;
+            box-shadow: 0 0 16px rgba(0, 245, 212, 0.4);
+        }
+        #board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            background: rgba(90, 42, 160, 0.35);
+            border: 2px solid #9d4edd;
+            border-radius: 18px;
+            padding: 12px;
+        }
+        .cell {
+            aspect-ratio: 1 / 1;
+            border: none;
+            border-radius: 14px;
+            background: #231047;
+            color: #fff;
+            font-size: 54px;
+            font-weight: 900;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.35);
+            transition: background 0.12s ease, transform 0.08s ease;
+        }
+        .cell:hover:not(:disabled) {
+            background: #311763;
+            transform: translateY(-2px);
+        }
+        .cell:disabled { cursor: default; }
+        .cell.x { color: #8be9fd; text-shadow: 0 0 14px rgba(139, 233, 253, 0.55); }
+        .cell.o { color: #ff79c6; text-shadow: 0 0 14px rgba(255, 121, 198, 0.55); }
+        .cell.win {
+            background: #5a189a;
+            box-shadow: 0 0 18px rgba(255, 209, 102, 0.75);
+        }
+        .footer-row {
+            display: flex;
+            gap: 10px;
+        }
+        .footer-row .btn { flex: 1; padding: 12px; font-size: 14px; }
+    </style>
+</head>
+<body>
+<div id="app">
+    <canvas id="confetti"></canvas>
+    <h1>TIC-TAC-TOE</h1>
+
+    <!-- MAIN MENU -->
+    <div id="menuView">
+        <p class="sub">pick your mode</p>
+        <div class="menu-stack">
+            <button type="button" class="btn btn-pvp" id="pvpBtn">Player vs Player (Same Laptop)</button>
+            <button type="button" class="btn btn-bot" id="botBtn">Player vs Bot (AI)</button>
+            <button type="button" class="btn btn-audio" id="menuAudioBtn" aria-label="Mute music" title="Mute music"></button>
+        </div>
+    </div>
+
+    <!-- BOT DIFFICULTY & SIDE PICKER -->
+    <div id="diffView" class="hidden">
+        <p class="sub">pick your mark &amp; robot difficulty</p>
+        <div class="menu-stack">
+            <div class="side-picker">
+                <button type="button" class="side-btn active" data-side="X">Play as X (First)</button>
+                <button type="button" class="side-btn" data-side="O">Play as O (Second)</button>
+            </div>
+            <button type="button" class="btn btn-diff easy" data-diff="easy">Easy — Chill Bot</button>
+            <button type="button" class="btn btn-diff medium" data-diff="medium">Medium — Smart-ish Bot</button>
+            <button type="button" class="btn btn-diff hard" data-diff="hard">Hard — Unbeatable AI</button>
+            <button type="button" class="btn btn-ghost" id="diffBackBtn">Back to Menu</button>
+        </div>
+    </div>
+
+    <!-- GAME VIEW -->
+    <div id="gameView" class="hidden" style="display:flex; flex-direction:column; gap:14px; position:relative; z-index:2;">
+        <div class="hud-row">
+            <span id="modeBadge" class="sub" style="margin:0; font-weight:700;">PvP</span>
+            <span class="streak-pill" id="streakBadge">Streak: 0</span>
+            <button type="button" class="btn btn-audio" id="gameAudioBtn" style="padding:7px 12px;" aria-label="Mute music" title="Mute music"></button>
+        </div>
+
+        <div class="scores">
+            <div class="x-col" id="labelX">X (P1)<span id="scoreX">0</span></div>
+            <div class="d-col">Draws<span id="scoreD">0</span></div>
+            <div class="o-col" id="labelO">O (P2)<span id="scoreO">0</span></div>
+        </div>
+
+        <div id="status">Player X's turn</div>
+
+        <div id="board"></div>
+
+        <div class="footer-row">
+            <button type="button" class="btn btn-pvp" id="playAgainBtn">Play Again</button>
+            <button type="button" class="btn btn-ghost" id="backMenuBtn">Menu</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const WINS = [
+    [0,1,2],[3,4,5],[6,7,8],
+    [0,3,6],[1,4,7],[2,5,8],
+    [0,4,8],[2,4,6]
+];
+
+const $ = id => document.getElementById(id);
+const app = $('app');
+const confettiCanvas = $('confetti');
+const cCtx = confettiCanvas.getContext('2d');
+const menuView = $('menuView'), diffView = $('diffView'), gameView = $('gameView');
+const boardEl = $('board'), statusEl = $('status');
+const menuAudioBtn = $('menuAudioBtn'), gameAudioBtn = $('gameAudioBtn');
+
+let mode = 'pvp';         // 'pvp' | 'bot'
+let difficulty = 'easy';   // 'easy' | 'medium' | 'hard'
+let humanMark = 'X';       // 'X' | 'O' (bot mode)
+let botMark = 'O';
+let board = Array(9).fill('');
+let startingTurn = 'X';
+let turn = 'X';
+let gameOver = false;
+let botThinking = false;
+let scores = { X: 0, O: 0, D: 0 };
+let winStreak = 0;
+let lastStreakOwner = null; // 'X' | 'O' | 'YOU' | null
+let passFlashTimer = null;
+
+// --- Audio (Louder synth + bass loop + SFX + fanfare/sad song) ---
+let audioCtx = null, musicOn = true, bgmId = null, step = 0;
+
+function ensureAudio() {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    if (!audioCtx) audioCtx = new Ctx();
+    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    return audioCtx;
+}
+
+function speakerSvg(muted) {
+    const waves = muted
+        ? ''
+        : '<path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.5a9 9 0 0 1 0 13"/>';
+    const slash = muted
+        ? '<line x1="3" y1="3" x2="21" y2="21" stroke-linecap="round"/>'
+        : '';
+    return `<svg class="vol-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4V5z" fill="currentColor"/>${waves}${slash}</svg>`;
+}
+
+function syncAudioBtns() {
+    const muted = !musicOn;
+    const svg = speakerSvg(muted);
+    menuAudioBtn.innerHTML = svg;
+    gameAudioBtn.innerHTML = svg;
+    menuAudioBtn.classList.toggle('muted', muted);
+    gameAudioBtn.classList.toggle('muted', muted);
+    menuAudioBtn.disabled = muted;
+    gameAudioBtn.disabled = muted;
+}
+
+function startMusic() {
+    if (!musicOn || bgmId) return;
+    const notes = [261.63, 311.13, 392.00, 466.16, 392.00, 311.13, 293.66, 349.23];
+    const bass  = [130.81, 130.81, 196.00, 174.61, 130.81, 146.83, 146.83, 174.61];
+    bgmId = setInterval(() => {
+        if (!musicOn) return;
+        const c = ensureAudio();
+        if (!c || c.state !== 'running') return;
+        const now = c.currentTime;
+
+        const osc = c.createOscillator(), g = c.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(notes[step % notes.length], now);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.exponentialRampToValueAtTime(0.14, now + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+        osc.connect(g); g.connect(c.destination);
+        osc.start(now); osc.stop(now + 0.36);
+
+        if (step % 2 === 0) {
+            const sub = c.createOscillator(), sg = c.createGain();
+            sub.type = 'sine';
+            sub.frequency.setValueAtTime(bass[step % bass.length], now);
+            sg.gain.setValueAtTime(0.0001, now);
+            sg.gain.exponentialRampToValueAtTime(0.18, now + 0.025);
+            sg.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+            sub.connect(sg); sg.connect(c.destination);
+            sub.start(now); sub.stop(now + 0.47);
+        }
+        step++;
+    }, 360);
+}
+
+function stopMusic() {
+    if (bgmId) { clearInterval(bgmId); bgmId = null; }
+}
+
+function muteOnce() {
+    if (!musicOn) return;
+    musicOn = false;
+    stopMusic();
+    syncAudioBtns();
+}
+
+function playSfx(freq, dur = 0.09, type = 'triangle', peak = 0.11, delay = 0) {
+    if (!musicOn) return;
+    const c = ensureAudio();
+    if (!c || c.state !== 'running') return;
+    const start = c.currentTime + delay;
+    const osc = c.createOscillator(), g = c.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, start);
+    g.gain.setValueAtTime(0.0001, start);
+    g.gain.exponentialRampToValueAtTime(peak, start + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+    osc.connect(g); g.connect(c.destination);
+    osc.start(start); osc.stop(start + dur + 0.02);
+}
+
+function playHappyConfettiSong() {
+    const melody = [
+        [523.25, 0.11, 0.00],
+        [659.25, 0.11, 0.10],
+        [783.99, 0.13, 0.20],
+        [1046.50, 0.28, 0.32]
+    ];
+    melody.forEach(([freq, dur, delay]) => playSfx(freq, dur, 'triangle', 0.16, delay));
+}
+
+function playSadLoseSong() {
+    const notes = [
+        [392.00, 0.18, 0.00],
+        [369.99, 0.18, 0.18],
+        [349.23, 0.20, 0.36],
+        [261.63, 0.42, 0.56]
+    ];
+    notes.forEach(([freq, dur, delay]) => playSfx(freq, dur, 'sine', 0.15, delay));
+}
+
+// --- Win Confetti ---
+let confettiRaf = null;
+function launchConfetti() {
+    if (confettiRaf) cancelAnimationFrame(confettiRaf);
+    confettiCanvas.width = app.clientWidth;
+    confettiCanvas.height = app.clientHeight;
+    const colors = ['#00f5d4', '#ff79c6', '#ffd166', '#8be9fd', '#c77dff', '#ffffff'];
+    const pieces = Array.from({ length: 85 }, () => ({
+        x: confettiCanvas.width / 2 + (Math.random() - 0.5) * 90,
+        y: confettiCanvas.height * 0.45,
+        vx: (Math.random() - 0.5) * 11,
+        vy: -5 - Math.random() * 7,
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 0.25,
+        w: 6 + Math.random() * 6,
+        h: 4 + Math.random() * 5,
+        c: colors[Math.floor(Math.random() * colors.length)],
+        life: 85 + Math.random() * 35
+    }));
+
+    playHappyConfettiSong();
+
+    const frame = () => {
+        cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        let alive = 0;
+        for (const p of pieces) {
+            if (p.life <= 0) continue;
+            alive++;
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.24;
+            p.vx *= 0.99;
+            p.rot += p.vr;
+            p.life--;
+            cCtx.save();
+            cCtx.translate(p.x, p.y);
+            cCtx.rotate(p.rot);
+            cCtx.globalAlpha = Math.min(1, p.life / 25);
+            cCtx.fillStyle = p.c;
+            cCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            cCtx.restore();
+        }
+        if (alive > 0) confettiRaf = requestAnimationFrame(frame);
+        else cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    };
+    confettiRaf = requestAnimationFrame(frame);
+}
+
+// --- View Helpers ---
+function showView(name) {
+    menuView.classList.toggle('hidden', name !== 'menu');
+    diffView.classList.toggle('hidden', name !== 'diff');
+    gameView.classList.toggle('hidden', name !== 'game');
+}
+
+function updateScores() {
+    $('scoreX').textContent = scores.X;
+    $('scoreO').textContent = scores.O;
+    $('scoreD').textContent = scores.D;
+    $('streakBadge').textContent = lastStreakOwner && winStreak > 0
+        ? `Streak: ${winStreak} (${lastStreakOwner})`
+        : 'Streak: 0';
+}
+
+function flashPassStatus(text) {
+    statusEl.textContent = text;
+    statusEl.classList.remove('pass-flash');
+    void statusEl.offsetWidth;
+    statusEl.classList.add('pass-flash');
+    clearTimeout(passFlashTimer);
+    passFlashTimer = setTimeout(() => statusEl.classList.remove('pass-flash'), 850);
+}
+
+function checkWinner(b) {
+    for (const line of WINS) {
+        const [a, c, d] = line;
+        if (b[a] && b[a] === b[c] && b[a] === b[d]) return { player: b[a], line };
+    }
+    if (b.every(cell => cell !== '')) return { player: 'D', line: [] };
+    return null;
+}
+
+function renderBoard(winLine = []) {
+    boardEl.innerHTML = '';
+    board.forEach((val, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cell' + (val ? ' ' + val.toLowerCase() : '') + (winLine.includes(idx) ? ' win' : '');
+        btn.textContent = val;
+        btn.disabled = gameOver || val !== '' || botThinking;
+        btn.addEventListener('click', () => handleMove(idx));
+        boardEl.appendChild(btn);
+    });
+}
+
+function startGame(selectedMode, selectedDiff = 'easy') {
+    ensureAudio();
+    startMusic();
+    mode = selectedMode;
+    difficulty = selectedDiff;
+    botMark = humanMark === 'X' ? 'O' : 'X';
+    scores = { X: 0, O: 0, D: 0 };
+    winStreak = 0;
+    lastStreakOwner = null;
+    startingTurn = 'X';
+    updateScores();
+
+    if (mode === 'pvp') {
+        $('modeBadge').textContent = 'PvP';
+        $('labelX').innerHTML = 'X (P1)<span id="scoreX">0</span>';
+        $('labelO').innerHTML = 'O (P2)<span id="scoreO">0</span>';
+    } else {
+        const cap = difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
+        $('modeBadge').textContent = `Bot • ${cap} (${humanMark})`;
+        $('labelX').innerHTML = (humanMark === 'X' ? 'X (You)' : 'X (Bot)') + '<span id="scoreX">0</span>';
+        $('labelO').innerHTML = (humanMark === 'O' ? 'O (You)' : 'O (Bot)') + '<span id="scoreO">0</span>';
+    }
+    syncAudioBtns();
+    showView('game');
+    startRound(true);
+}
+
+function startRound(isFirstRound = false) {
+    if (!isFirstRound) {
+        startingTurn = startingTurn === 'X' ? 'O' : 'X';
+    }
+    board = Array(9).fill('');
+    turn = startingTurn;
+    gameOver = false;
+    botThinking = false;
+    renderBoard();
+
+    if (mode === 'bot' && turn === botMark) {
+        triggerBotTurn();
+    } else {
+        statusEl.textContent = mode === 'pvp'
+            ? `Player ${turn} starts!`
+            : `Your turn (${humanMark})`;
+    }
+}
+
+function triggerBotTurn() {
+    botThinking = true;
+    statusEl.textContent = `Bot (${botMark}) is thinking...`;
+    renderBoard();
+    setTimeout(() => {
+        if (gameOver) return;
+        const pick = getBotMove();
+        if (pick !== -1) board[pick] = botMark;
+        botThinking = false;
+        playSfx(botMark === 'X' ? 520 : 360, 0.08, 'triangle');
+        const res = checkWinner(board);
+        if (res) { finishRound(res); return; }
+        turn = humanMark;
+        statusEl.textContent = `Your turn (${humanMark})`;
+        renderBoard();
+    }, 380);
+}
+
+function handleMove(idx) {
+    if (gameOver || board[idx] !== '' || botThinking) return;
+    if (mode === 'bot' && turn !== humanMark) return;
+    ensureAudio();
+    startMusic();
+    board[idx] = turn;
+    playSfx(turn === 'X' ? 520 : 380, 0.08, 'triangle');
+
+    const res = checkWinner(board);
+    if (res) { finishRound(res); return; }
+
+    turn = turn === 'X' ? 'O' : 'X';
+    if (mode === 'bot') {
+        triggerBotTurn();
+    } else {
+        flashPassStatus(`Pass to ${turn} — ${turn}'s turn`);
+        renderBoard();
+    }
+}
+
+function finishRound(res) {
+    gameOver = true;
+    botThinking = false;
+    if (res.player === 'D') {
+        scores.D++;
+        winStreak = 0;
+        lastStreakOwner = null;
+        statusEl.textContent = "It's a Draw!";
+        playSfx(240, 0.25, 'sine');
+    } else {
+        scores[res.player]++;
+        if (mode === 'bot') {
+            if (res.player === humanMark) {
+                winStreak = lastStreakOwner === 'YOU' ? winStreak + 1 : 1;
+                lastStreakOwner = 'YOU';
+                statusEl.textContent = 'You won!';
+                launchConfetti();
+            } else {
+                winStreak = 0;
+                lastStreakOwner = null;
+                statusEl.textContent = 'Bot won!';
+                playSadLoseSong();
+            }
+        } else {
+            winStreak = lastStreakOwner === res.player ? winStreak + 1 : 1;
+            lastStreakOwner = res.player;
+            statusEl.textContent = `${res.player} won!`;
+            launchConfetti();
+        }
+    }
+    updateScores();
+    renderBoard(res.line);
+}
+
+// --- Bot AI ---
+function emptyCells(b) {
+    return b.map((v, i) => v === '' ? i : -1).filter(i => i !== -1);
+}
+
+function randomMove() {
+    const e = emptyCells(board);
+    return e.length ? e[Math.floor(Math.random() * e.length)] : -1;
+}
+
+function minimax(b, isMax) {
+    const res = checkWinner(b);
+    if (res) {
+        if (res.player === botMark) return 10;
+        if (res.player === humanMark) return -10;
+        return 0;
+    }
+    let best = isMax ? -Infinity : Infinity;
+    for (const i of emptyCells(b)) {
+        b[i] = isMax ? botMark : humanMark;
+        const val = minimax(b, !isMax);
+        b[i] = '';
+        best = isMax ? Math.max(best, val) : Math.min(best, val);
+    }
+    return best;
+}
+
+function bestMove() {
+    const empties = emptyCells(board);
+    if (empties.length === 9) return 4;
+    let bestScore = -Infinity, move = empties[0] ?? -1;
+    for (const i of empties) {
+        board[i] = botMark;
+        const val = minimax(board, false);
+        board[i] = '';
+        if (val > bestScore) { bestScore = val; move = i; }
+    }
+    return move;
+}
+
+function getBotMove() {
+    if (difficulty === 'easy') return randomMove();
+    if (difficulty === 'medium') return Math.random() < 0.5 ? bestMove() : randomMove();
+    return bestMove();
+}
+
+// --- Events ---
+$('pvpBtn').addEventListener('click', () => startGame('pvp'));
+$('botBtn').addEventListener('click', () => { ensureAudio(); startMusic(); showView('diff'); });
+$('diffBackBtn').addEventListener('click', () => showView('menu'));
+
+document.querySelectorAll('[data-side]').forEach(btn => {
+    btn.addEventListener('click', () => {
+        humanMark = btn.dataset.side;
+        document.querySelectorAll('[data-side]').forEach(b => b.classList.toggle('active', b === btn));
+    });
+});
+document.querySelectorAll('[data-diff]').forEach(btn => {
+    btn.addEventListener('click', () => startGame('bot', btn.dataset.diff));
+});
+$('playAgainBtn').addEventListener('click', () => startRound(false));
+$('backMenuBtn').addEventListener('click', () => { mode = 'pvp'; showView('menu'); });
+menuAudioBtn.addEventListener('click', muteOnce);
+gameAudioBtn.addEventListener('click', muteOnce);
+
+window.addEventListener('keydown', e => {
+    if (gameView.classList.contains('hidden')) return;
+    const n = parseInt(e.key, 10);
+    if (n >= 1 && n <= 9) handleMove(n - 1);
+});
+
+syncAudioBtns();
+</script>
+</body>
+</html>
